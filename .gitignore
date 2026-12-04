@@ -3,6 +3,9 @@ node_modules/
 client/node_modules/
 server/node_modules/
 
+# Generated Prisma Client
+server/src/generated/
+
 # Build outputs
 client/dist/
 client/dist-ssr/

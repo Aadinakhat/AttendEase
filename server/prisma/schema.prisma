@@ -1,0 +1,126 @@
+// Prisma Schema for AttendEase (Day 2: Database Setup)
+// Documentation: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Consistent day-of-week convention across all weekly timetable slots.
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+// Actual lecture session status.
+// Future timetable slots must NOT be stored as AttendanceSession rows.
+// CANCELLED sessions are excluded from completed lecture totals.
+enum SessionStatus {
+  COMPLETED
+  CANCELLED
+}
+
+// Attendance status for an actual lecture session.
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+// Supported UI theme preference values.
+enum Theme {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  subjects          Subject[]
+  attendanceRecords AttendanceRecord[]
+  appSettings       AppSettings?
+}
+
+model Subject {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  name             String
+  code             String?
+  targetPercentage Int      @default(75)
+  color            String   @default("#2563EB")
+  createdAt        DateTime @default(now())
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timetableSlots     TimetableSlot[]
+  attendanceSessions AttendanceSession[]
+
+  @@index([userId])
+}
+
+model TimetableSlot {
+  id        Int       @id @default(autoincrement())
+  subjectId Int
+  dayOfWeek DayOfWeek
+  // Stored in 24-hour "HH:mm" format (e.g., "09:00", "14:30")
+  startTime String    @db.VarChar(5)
+  // Stored in 24-hour "HH:mm" format (e.g., "10:00", "15:30")
+  endTime   String    @db.VarChar(5)
+  room      String?
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId, dayOfWeek])
+}
+
+model AttendanceSession {
+  id        Int           @id @default(autoincrement())
+  subjectId Int
+  // Pure calendar date (YYYY-MM-DD) without time-of-day component
+  date      DateTime      @db.Date
+  // Stored in 24-hour "HH:mm" format
+  startTime String        @db.VarChar(5)
+  // Stored in 24-hour "HH:mm" format
+  endTime   String        @db.VarChar(5)
+  status    SessionStatus @default(COMPLETED)
+
+  subject          Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  attendanceRecord AttendanceRecord?
+
+  @@unique([subjectId, date, startTime])
+  @@index([subjectId, date])
+}
+
+model AttendanceRecord {
+  id               Int              @id @default(autoincrement())
+  sessionId        Int              @unique
+  userId           Int
+  attendanceStatus AttendanceStatus
+  markedAt         DateTime         @default(now()) @updatedAt
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AppSettings {
+  id                      Int   @id @default(autoincrement())
+  userId                  Int   @unique
+  defaultTargetPercentage Int   @default(75)
+  theme                   Theme @default(LIGHT)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
