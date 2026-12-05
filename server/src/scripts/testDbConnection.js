@@ -1,4 +1,4 @@
-import { disconnectDatabase, prisma, verifyDatabaseConnection } from '../config/prisma.js';
+import { disconnectDatabase, prisma, verifyDatabaseConnection } from '../config/database.js';
 
 /**
  * Standalone script to verify that the backend can connect to PostgreSQL

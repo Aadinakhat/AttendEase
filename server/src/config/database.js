@@ -29,6 +29,14 @@ export async function verifyDatabaseConnection() {
 }
 
 /**
+ * Connects Prisma Client and verifies PostgreSQL reachability on server startup.
+ */
+export async function connectDatabase() {
+  await prisma.$connect();
+  await verifyDatabaseConnection();
+}
+
+/**
  * Cleanly closes all Prisma Client database connections.
  */
 export async function disconnectDatabase() {

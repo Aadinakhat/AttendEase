@@ -2,8 +2,11 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const ALLOWED_NODE_ENVS = new Set(['development', 'production', 'test']);
+
 /**
- * Validates that required environment variables exist and are well-formed.
+ * Validates that required environment variables exist and are well-formed
+ * when the backend starts.
  */
 function validateEnv() {
   const databaseUrl = process.env.DATABASE_URL?.trim();
@@ -21,19 +24,30 @@ function validateEnv() {
     );
   }
 
-  const rawPort = process.env.PORT;
+  const rawPort = process.env.PORT?.trim();
   const port = rawPort ? Number(rawPort) : 5000;
 
-  if (!Number.isInteger(port) || port <= 0) {
-    throw new Error(`Invalid PORT environment variable: "${rawPort}". Expected a positive integer.`);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(
+      `Invalid PORT environment variable: "${rawPort}". Expected an integer between 1 and 65535.`
+    );
   }
 
-  return {
+  const clientUrl = process.env.CLIENT_URL?.trim() || 'http://localhost:5173';
+  const nodeEnv = process.env.NODE_ENV?.trim() || 'development';
+
+  if (!ALLOWED_NODE_ENVS.has(nodeEnv)) {
+    throw new Error(
+      `Invalid NODE_ENV: "${nodeEnv}". Expected one of: development, production, test.`
+    );
+  }
+
+  return Object.freeze({
     port,
-    clientUrl: process.env.CLIENT_URL?.trim() || 'http://localhost:5173',
-    nodeEnv: process.env.NODE_ENV?.trim() || 'development',
+    clientUrl,
+    nodeEnv,
     databaseUrl,
-  };
+  });
 }
 
 /**
